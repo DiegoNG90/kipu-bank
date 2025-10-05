@@ -2,8 +2,9 @@
 
 Este repositorio contiene el código fuente del contrato inteligente **KipuBank**, desarrollado como **trabajo práctico/ejercicio de código** en Solidity.
 
-> [!CAUTION] > **ESTE CONTRATO ES DE PRUEBA Y NO DEBE SER IMPLEMENTADO EN PRODUCCIÓN.**
->
+> **⚠️ Advertencia: Contrato de Pruebas ⚠️** <br/>
+
+> **ESTE CONTRATO ES DE PRUEBA Y NO DEBE SER IMPLEMENTADO EN PRODUCCIÓN.** <br />
 > Fue diseñado para demostrar el conocimiento de conceptos avanzados de Solidity, seguridad y buenas prácticas de desarrollo, no para manejar fondos reales.
 
 ---
