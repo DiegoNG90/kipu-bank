@@ -1,0 +1,86 @@
+1.
+Correccion textual: 
+"- incrementDepositsOperations();
+  incrementDepositsFunds(msg.value);
+  El primero nunca puede tener overflow por lo que la cuenta adentro debería tener un unchecked{}
+"
+
+Duda: el enunciado de la correccion es confuso.
+Cuando decis "El primero" estoy interprentando que te referis a la function incrementDepositsOperations.
+No entiendo por que se menciona la funcion incrementDepositsFunds(msg.value), si se menciona por error o cual seria el error en esa funcion.
+
+Conclusion: no termino de entender que hace mencionada la linea incrementDepositsFunds(msg.value); en la correccion, y si fue un error mencionarla o efectivamente hay algo que corregir (entiendo que esta funcion NO requiere uncheked, sino solo incrementDepositsOperations).
+
+2.
+Correccion textual:
+"SuccessfulDeposit (y otras varias) tienen un string inecesario. Justamente se usa esto para evitar los strings, por lo que "The deposit has been done" no iría por ejemplo. (fundamental)"
+
+Duda: la duda viene por el lado de interpretar el "y otras varias" y no tener la certeza de exactamente cuales deben modificarse.
+Entonces, ademas de SuccessfulDeposit, entiendo que BankCapReached tambien podria sacarse el string innecesario dado que es redundante.
+Pero con InvalidAmount no me parece que sea lo mismo: sento que esclarece en este caso.
+Lo saqué el parametro string con reservas.
+Por otro lado, lo cierto es que la se hace mucho hincapié en priorizar por sobre todo que hay que optimizar gas.
+
+Conclusion: No termino de estar seguro si siempre debe priorizarse el gas por sobre el entendimiento del programa y la logica de negocio (contrato) como lo demuestre el error InvalidAmount. 
+
+- incrementDepositsOperations();
+  incrementDepositsFunds(msg.value);
+  El primero nunca puede tener overflow por lo que la cuenta adentro debería tener un unchecked{}
+
+Se wrapea con un uncheked el ++totalDepositOperations dentro de la fn incrementDepositsOperations:
+
+```
+function incrementDepositsOperations() private{
+    unchecked {
+        ++totalDepositOperations;
+    }
+}
+```
+
+** No entendí que la corrección o qué se requiere cambiar en incrementDepositsFunds(msg.value); **
+
+- Estás relaizando multiples accesos a variables de estado como para el caso de totalDepositsFunds. Esto dijimos que era un error grave (fundamental)
+  Se modifica la fn deposit donde se hacen varios llamados a la variable de estado totalDepositsFunds para evitar gastos de gas.
+
+```
+function deposit() external payable {
+    uint256 _totalDepositsFunds = totalDepositsFunds;
+    if(_totalDepositsFunds >= bankCap || _totalDepositsFunds + msg.value >= bankCap) revert BankCapReached();
+    if(msg.value <= 0) revert InvalidAmount();
+
+    emit SuccessfulDeposit(msg.sender, msg.value);
+    incrementDepositsOperations();
+    incrementDepositsFunds(msg.value);
+    accounts[msg.sender] += msg.value;
+}
+
+```
+
+Entiendo que modificar incrementDepositsOperations y decrementDepositsFunds no es necesario porque no se puede optimizar mas.
+Aprovecho lo aprendido en la clase de hoy y la correccion general de este punto para aplicar una mejora de este estilo en withdraw, evitando ingresar varias veces a accounts[msg.sender]:
+
+```
+function withdraw(uint256 _amount) external isValidWithdrawal(_amount) {
+    uint256 userBalance = accounts[msg.sender];
+    if(userBalance < _amount) revert InvalidAmount();
+
+    emit SuccessfulWithdrawal(msg.sender, _amount);
+    incrementWithdrwawlsOperations();
+    decrementDepositsFunds(_amount);
+    accounts[msg.sender] = userBalance - _amount;
+    (bool success, bytes memory error) = msg.sender.call{value: _amount}("");
+    if(!success) revert FailureWithdrawal(error);
+}
+```
+
+- SuccessfulDeposit (y otras varias) tienen un string inecesario. Justamente se usa esto para evitar los strings, por lo que "The deposit has been done" no iría por ejemplo. (fundamental)
+  Hecho, se saca el parametro string en SuccessfulDeposit.
+  También se saca en BankCapReached.
+  Como dice "(y otras varias)", interpreto que tambien se apunta a sacarle el parametro string al evento InvalidAmount asi que tambien lo saco (aunque lo saco con reservas: me parece que un mensaje en esta caso esclarece, pero tambien entiendo que la prioridad por sobre todo es que hay que optimizar gas y ante la duda/incertidumbre de la correccion, lo saco).
+
+- Natspec no está bien. faltan cosas, además de que está documentado sin tener en cuenta realmente lo que hace. Por ejemplo incrementDepositsOperations tiene exactamente el mismo comentario que incrementDepositsFunds, incluso dice que las dos funciones se llaman igual. Además faltan params, returns,, dev, etc. La documentacion del contrato debio ir fuera del contrato no adentro.. (fundamental)
+
+Se saca la documentacion del contrato.
+Es cierto que hubo errores en los names en algunos @notice de algunas funciones (como los casos señalados en incrementDepositsOperations y incrementDepositsFunds). Tambien sucedieron en los getters getTotalWithdrawlsOperations y getTotalDepositOperations, que tambien ya corregi.
+Estos errores no se derivan de "no tener en cuenta lo que realmente hace", sino de la torpeza de haber usado la api copy/paste de dos funciones que tenian nombres similares y luego haberme olvidado de modificar las partes que cambian.
+Se agregan @return y @dev tags.
